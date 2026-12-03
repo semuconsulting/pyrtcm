@@ -26,7 +26,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Intended Audience :: End Users/Desktop",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -37,7 +36,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: GIS",
 ]
 
-dependencies = ["pynmeagps >= 1.1.8"]
+dependencies = ["pynmeagps >= 1.2.0"]
 
 [project.urls]
 homepage = "https://github.com/semuconsulting/pyrtcm"
@@ -73,10 +72,10 @@ deploy = [{ include-group = "build" }, { include-group = "test" }]
 version = { attr = "pyrtcm._version.__version__" }
 
 [tool.black]
-target-version = ['py310']
+target-version = ['py311']
 
 [tool.isort]
-py_version = 310
+py_version = 311
 profile = "black"
 
 [tool.bandit]
@@ -87,7 +86,7 @@ skips = []
 jobs = 0
 reports = "y"
 recursive = "y"
-py-version = "3.10"
+py-version = "3.11"
 fail-under = "9.8"
 fail-on = "E,F"
 clear-cache-post-run = "y"

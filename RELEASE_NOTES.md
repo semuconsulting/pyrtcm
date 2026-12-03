@@ -1,5 +1,11 @@
 # pyrtcm Release Notes
 
+### RELEASE 1.2.2
+
+1. Fix typo in MSM 2 DF420 message definition (thanks to @PaulZC for bug report).
+1. Update minimum pynmeagps version to 1.2.0 (incorporates fix to socketwrapper dechunk function).
+1. Remove Python 3.10 from build and test workflows (now End of Life).
+
 ### RELEASE 1.2.1
 
 1. Internal refactoring.
