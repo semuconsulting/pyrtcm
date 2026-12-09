@@ -1,5 +1,9 @@
 # pyrtcm Release Notes
 
+### RELEASE 1.2.3
+
+1. Performance enhancements - approx 70% increase in transaction throughput without major refactoring.
+
 ### RELEASE 1.2.2
 
 1. Fix typo in MSM 2 DF420 message definition (thanks to @PaulZC for bug report).
