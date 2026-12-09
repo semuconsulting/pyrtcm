@@ -13,6 +13,8 @@ from datetime import datetime, timedelta
 
 from pyrtcm.rtcmtypes_core import GNSSMAP, RTCM_DATA_FIELDS, SSR_SPHER_COEFFS
 
+_ESC = tuple(f"\\x{b:02x}" for b in range(256))  # map of escaped chars
+
 
 def att2idx(att: str) -> int:
     """
@@ -87,10 +89,10 @@ def calc_crc24q(message: bytes) -> int:
     :return: CRC or 0
     :rtype: int
     """
-    table = _CRC24Q_TABLE
+
     crc = 0
     for octet in message:
-        crc = ((crc << 8) & 0xFFFFFF) ^ table[(crc >> 16) ^ octet]
+        crc = ((crc << 8) & 0xFFFFFF) ^ _CRC24Q_TABLE[(crc >> 16) ^ octet]
     return crc
 
 
@@ -197,7 +199,7 @@ def escapeall(val: bytes) -> str:
     :rtype: str
     """
 
-    return "b'{}'".format("".join(f"\\x{b:02x}" for b in val))
+    return "b'" + "".join(map(_ESC.__getitem__, val)) + "'"
 
 
 def parse_msm(msg: object) -> tuple:
