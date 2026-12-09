@@ -52,6 +52,13 @@ def att2name(att: str) -> str:
 
 
 def _make_crc24q_table() -> tuple:
+    """
+    Create CRC24Q cyclic redundancy check table for performance.
+
+    :return: table of values
+    :rtype: tuple
+    """
+
     poly = 0x1864CFB
     table = []
     for i in range(256):
@@ -85,32 +92,6 @@ def calc_crc24q(message: bytes) -> int:
     for octet in message:
         crc = ((crc << 8) & 0xFFFFFF) ^ table[(crc >> 16) ^ octet]
     return crc
-
-
-# def calc_crc24q(message: bytes) -> int:
-#     """
-#     Perform CRC24Q cyclic redundancy check.
-
-#     If the message includes the appended CRC bytes, the
-#     function will return 0 if the message is valid.
-#     If the message excludes the appended CRC bytes, the
-#     function will return the applicable CRC.
-
-#     :param bytes message: message
-#     :return: CRC or 0
-#     :rtype: int
-
-#     """
-
-#     poly = 0x1864CFB
-#     crc = 0
-#     for octet in message:
-#         crc ^= octet << 16
-#         for _ in range(8):
-#             crc <<= 1
-#             if crc & 0x1000000:
-#                 crc ^= poly
-#     return crc & 0xFFFFFF
 
 
 def crc2bytes(message: bytes) -> bytes:

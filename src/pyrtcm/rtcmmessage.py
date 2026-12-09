@@ -9,7 +9,7 @@ Created on 14 Feb 2022
 """
 
 # Note to contributors:
-# The `__setattr__` method is overridden in `UBXMessage` to
+# The `__setattr__` method is overridden in `RTCMMessage` to
 # enforce immutability after instantiation. To avoid a performance
 # impact (particularly inside iterations), use `self.__dict__["x"] = y`
 # rather than `self.x = y` or `__setattr__(x) = y` when updating
@@ -194,10 +194,6 @@ class RTCMMessage:
 
         d = self.__dict__
         # if attribute is part of a (nested) repeating group, suffix name with index
-        # anami = anam
-        # for i in self._index:  # one index for each nested level
-        #     if i > 0:
-        #         anami += f"_{i:02d}"
         sfx = self._sfx
         anami = anam + sfx if sfx else anam
 
