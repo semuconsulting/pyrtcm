@@ -13,6 +13,8 @@ from datetime import datetime, timedelta
 
 from pyrtcm.rtcmtypes_core import GNSSMAP, RTCM_DATA_FIELDS, SSR_SPHER_COEFFS
 
+_ESC = tuple(f"\\x{b:02x}" for b in range(256))  # map of escaped chars
+
 
 def att2idx(att: str) -> int:
     """
@@ -51,6 +53,29 @@ def att2name(att: str) -> str:
     return att.split("_")[0]
 
 
+def _make_crc24q_table() -> tuple:
+    """
+    Create CRC24Q cyclic redundancy check table for performance.
+
+    :return: table of values
+    :rtype: tuple
+    """
+
+    poly = 0x1864CFB
+    table = []
+    for i in range(256):
+        crc = i << 16
+        for _ in range(8):
+            crc <<= 1
+            if crc & 0x1000000:
+                crc ^= poly
+        table.append(crc & 0xFFFFFF)
+    return tuple(table)
+
+
+_CRC24Q_TABLE = _make_crc24q_table()
+
+
 def calc_crc24q(message: bytes) -> int:
     """
     Perform CRC24Q cyclic redundancy check.
@@ -63,18 +88,12 @@ def calc_crc24q(message: bytes) -> int:
     :param bytes message: message
     :return: CRC or 0
     :rtype: int
-
     """
 
-    poly = 0x1864CFB
     crc = 0
     for octet in message:
-        crc ^= octet << 16
-        for _ in range(8):
-            crc <<= 1
-            if crc & 0x1000000:
-                crc ^= poly
-    return crc & 0xFFFFFF
+        crc = ((crc << 8) & 0xFFFFFF) ^ _CRC24Q_TABLE[(crc >> 16) ^ octet]
+    return crc
 
 
 def crc2bytes(message: bytes) -> bytes:
@@ -148,27 +167,26 @@ def tow2utc(tow: int) -> datetime.time:
 
 def hextable(raw: bytes, cols: int = 8) -> str:
     """
-    Formats raw (binary) message in tabular hexadecimal format e.g.
+    Format binary data as a hex table, e.g.
 
-    000: 2447 4e47 5341 2c41 2c33 2c33 342c 3233 | b'$GNGSA,A,3,34,23' |
+    000: 2447 4e47 5341 2c41 2c33 2c33 342c 3233  | b'$GNGSA,A,3,34,23' |
 
     :param bytes raw: raw (binary) data
-    :param int cols: number of columns in hex table (8)
-    :return: table of hex data
+    :param int cols: number of 2-byte columns per row (default 8)
+    :return: table of hex data, one newline-terminated line per row
     :rtype: str
     """
 
-    hextbl = ""
-    colw = cols * 4
-    rawh = raw.hex()
-    for i in range(0, len(rawh), colw):
-        rawl = rawh[i : i + colw].ljust(colw, " ")
-        hextbl += f"{int(i/2):03}: "
-        for col in range(0, colw, 4):
-            hextbl += f"{rawl[col : col + 4]} "
-        hextbl += f" | {bytes.fromhex(rawl)} |\n"
+    row_bytes = cols * 2
+    hex_width = cols * 5  # 4 hex digits + 1 space per column
+    lines = []
 
-    return hextbl
+    for offset in range(0, len(raw), row_bytes):
+        chunk = raw[offset : offset + row_bytes]
+        hexed = chunk.hex(" ", -2)  # negative groups from the left
+        lines.append(f"{offset:03}: {hexed:<{hex_width}} | {chunk} |\n")
+
+    return "".join(lines)
 
 
 def escapeall(val: bytes) -> str:
@@ -180,7 +198,7 @@ def escapeall(val: bytes) -> str:
     :rtype: str
     """
 
-    return "b'{}'".format("".join(f"\\x{b:02x}" for b in val))
+    return "b'" + "".join(map(_ESC.__getitem__, val)) + "'"
 
 
 def parse_msm(msg: object) -> tuple:

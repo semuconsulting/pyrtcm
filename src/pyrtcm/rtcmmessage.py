@@ -8,6 +8,13 @@ Created on 14 Feb 2022
 :license: BSD 3-Clause
 """
 
+# Note to contributors:
+# The `__setattr__` method is overridden in `RTCMMessage` to
+# enforce immutability after instantiation. To avoid a performance
+# impact (particularly inside iterations), use `self.__dict__["x"] = y`
+# rather than `self.x = y` or `__setattr__(x) = y` when updating
+# instance attributes.
+
 from typing import Any
 
 from pyrtcm.exceptions import RTCMMessageError, RTCMStreamError, RTCMTypeError
@@ -66,6 +73,7 @@ class RTCMMessage:
         self._cellmap = []
         self._offset = 0
         self._index = []
+        self._sfx = ""  # cached group index suffix e.g. "_03" or "_03_01"
         self._do_attributes()
 
         self._immutable = True  # once initialised, object is immutable
@@ -111,6 +119,13 @@ class RTCMMessage:
         else:  # single attribute
             self._set_attribute_single(anam)
 
+    def _update_sfx(self):
+        """
+        Update nested group index.
+        """
+
+        self.__dict__["_sfx"] = "".join([f"_{i:02d}" for i in self._index if i > 0])
+
     def _set_attribute_optional(self, adef: tuple[tuple, dict]):
         """
         Process conditional group of attributes - group is present if attribute value
@@ -140,6 +155,7 @@ class RTCMMessage:
         :param tuple[str, dict] adef: attribute definition - tuple of (attr name, attribute dict)
         """
 
+        d = self.__dict__
         anam, gdict = adef  # attribute signifying group size, group dictionary
         # derive or retrieve number of items in group
         if isinstance(anam, int):  # fixed number of repeats
@@ -159,11 +175,13 @@ class RTCMMessage:
         # recursively process each group attribute,
         # incrementing the payload offset and index as we go
         for i in range(gsiz):
-            self._index[-1] = i + 1
+            d["_index"][-1] = i + 1
+            self._update_sfx()
             for anam1, adef1 in gdict.items():
                 self._set_attribute(anam1, adef1)
 
-        self._index.pop()  # remove this (nested) group index
+        d["_index"].pop()  # remove this (nested) group index
+        self._update_sfx()
 
     def _set_attribute_single(self, anam: str):
         """
@@ -174,11 +192,10 @@ class RTCMMessage:
 
         # pylint: disable=invalid-name, line-too-long
 
+        d = self.__dict__
         # if attribute is part of a (nested) repeating group, suffix name with index
-        anami = anam
-        for i in self._index:  # one index for each nested level
-            if i > 0:
-                anami += f"_{i:02d}"
+        sfx = self._sfx
+        anami = anam + sfx if sfx else anam
 
         # get value of required number of bits at current payload offset
         bits = 0
@@ -214,10 +231,10 @@ class RTCMMessage:
                     val *= ares
 
         if atyp == STR:  # concatenated string
-            setattr(self, anam, getattr(self, anam, "") + val)
+            d[anam] = getattr(self, anam, "") + val
         else:
-            setattr(self, anami, val)
-        self._offset += asiz
+            d[anami] = val
+        d["_offset"] += asiz
 
         # add special attributes to keep track of
         # MSM message group sizes
@@ -227,11 +244,11 @@ class RTCMMessage:
         if anam in ("DF394", "DF395", "DF396"):
             nbits = bin(bits).count("1")  # number of bits set
             if anam == "DF394":  # num of satellites in MSM message
-                setattr(self, NSAT, nbits)
+                d[NSAT] = nbits
             elif anam == "DF395":  # num of signals in MSM message
-                setattr(self, NSIG, nbits)
+                d[NSIG] = nbits
             elif anam == "DF396":  # num of cells in MSM message
-                setattr(self, NCELL, nbits)
+                d[NCELL] = nbits
                 # populate NSAT and NCELL mapping dictionaries
                 self._getsatcellmaps()
 
@@ -244,8 +261,8 @@ class RTCMMessage:
             nc = int(((N + 1) * (N + 2) / 2) - ((N - M) * (N - M + 1) / 2))
             ns = int(nc - (N + 1))
             # ncs = (N + 1) * (N + 1) - (N - M) * (N - M + 1)
-            setattr(self, NHARMCOEFFC, nc)
-            setattr(self, NHARMCOEFFS, ns)
+            d[NHARMCOEFFC] = nc
+            d[NHARMCOEFFS] = ns
 
     def _getsatcellmaps(self):
         """
@@ -253,15 +270,16 @@ class RTCMMessage:
         bitmasks DF394, DF395 and DF396.
         """
 
+        d = self.__dict__
         prnmap, sigmap = PRNSIGMAP[str(self.identity)[0:3]]
         sigcode = 0 if self._labelmsm == 2 else 1
 
-        self._satmap = {}
+        d["_satmap"] = {}
         nsat = 0
         for idx in range(65):
             if getattr(self, "DF394") >> (64 - idx) & 1:
                 nsat += 1
-                self._satmap[nsat] = prnmap.get(idx, NA)
+                d["_satmap"][nsat] = prnmap.get(idx, NA)
 
         sigs = []
         nsig = 0
@@ -273,14 +291,14 @@ class RTCMMessage:
                 nsig += 1
 
         ncells = nsat * nsig
-        self._cellmap = {}
+        d["_cellmap"] = {}
         ncell = idx = 0
         for sat in range(nsat):
             for sig in range(nsig):
                 idx += 1
                 if getattr(self, "DF396") >> (ncells - idx) & 1:
                     ncell += 1
-                    self._cellmap[ncell] = (self._satmap[sat + 1], sigs[sig])
+                    d["_cellmap"][ncell] = (self._satmap[sat + 1], sigs[sig])
 
     def _get_dict(self) -> dict:
         """
@@ -302,8 +320,9 @@ class RTCMMessage:
         Handle unknown message type.
         """
 
-        setattr(self, "DF002", self.identity)
-        self._unknown = True
+        d = self.__dict__
+        d["DF002"] = self.identity
+        d["_unknown"] = True
 
     def __str__(self) -> str:
         """
