@@ -2,7 +2,7 @@
 
 ### RELEASE 1.2.4
 
-1. Add helper methods `pseudorange`, `carrierphase` and `doppler` to derive these values from the corresponding raw MSM DF data fields. These can be used to populate RINEX observation records. See docstrings and Sphinx API documentation for details. 
+1. Add helper methods `pseudorange`, `carrierphase` and `doppler` to derive these values from the corresponding raw MSM DF data fields. These can be used to populate RINEX observation records. See docstrings and Sphinx API documentation for details. An illustrative script `msm_rinex_observations.py` can be found in the `examples` folder.
 
 ### RELEASE 1.2.3
 
