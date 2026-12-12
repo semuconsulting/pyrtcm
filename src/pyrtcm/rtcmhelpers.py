@@ -10,8 +10,9 @@ Created on 14 Feb 2022
 """
 
 from datetime import datetime, timedelta
+from typing import Optional
 
-from pyrtcm.rtcmtypes_core import GNSSMAP, RTCM_DATA_FIELDS, SSR_SPHER_COEFFS
+from pyrtcm.rtcmtypes_core import GNSSMAP, RTCM_DATA_FIELDS, SSR_SPHER_COEFFS, C
 
 _ESC = tuple(f"\\x{b:02x}" for b in range(256))  # map of escaped chars
 
@@ -285,3 +286,86 @@ def parse_4076_201(msg: object):
                     eof = True
 
     return hmc
+
+
+def pseudorange(df397: float, df398: float, df4005: float) -> float:
+    """
+    Calculate pseudorange in meters from raw DF values from
+    MSM4, MSM5, MSM6, MSM7.
+
+    :param float df397: rough range DF397
+    :param float df398: mid range mod 1ms DF398
+    :param float df4005: fine range DF400 (MSM4/5) / DF405 (MSM6/7)
+    :return: pseudorange in meters
+    :rtype: float
+    """
+
+    return (df397 + df398 + df4005) * C / 1000
+
+
+def carrierphase(
+    df397: float,
+    df398: float,
+    df4016: float,
+    freq: float,
+    glo_sig: Optional[int] = None,
+    df419: Optional[int] = None,
+) -> float:
+    """
+    Calculate carrier phase in cycles from raw DF values from
+    MSM4, MSM5, MSM6, MSM7.
+
+    Frequency can be derived from GNSS constellation and the GNSS_FREQUENCIES
+    lookup table. For GLONASS, a 'k' adjustment is required:
+
+    - signal 1 freq = freq(lookup) + 0.5625 * (k - 7)
+    - signal 2 freq = freq(lookup) + 0.4376 * (k - 7)
+
+    where k = DF419 in MSM5/MSM7 or DF040 in 1020
+
+    :param float df397: rough range DF397
+    :param float df398: mid range mod 1ms DF398
+    :param float df4016: phase range DF401 (MSM4/5) / DF406 (MSM6/7)
+    :param float freq: band frequency in Hz (from *_SIG_MAP & GNSS_FREQUENCIES)
+    :param Optional[int] glo_sig: GLONASS signal 1 or 2
+    :param Optional[int] df419: GLONASS k value (or DF040 from 1020)
+    :return: carrier phase in cycles
+    :rtype: float
+    """
+
+    if glo_sig is not None and df419 is not None:
+        freq += (df419 - 7) * (0.5625 if glo_sig == 1 else 0.4376)
+    return (df397 + df398 + df4016) * freq / 1000
+
+
+def doppler(
+    df399: float,
+    df404: float,
+    freq: float,
+    glo_sig: Optional[int] = None,
+    df419: Optional[int] = None,
+) -> float:
+    """
+    Calculate Doppler shift in Hz from raw DF values from
+    MSM5 and MSM7 only.
+
+    Frequency can be derived from GNSS constellation and the GNSS_FREQUENCIES
+    lookup table. For GLONASS, a 'k' adjustment is required:
+
+    - signal 1 freq = freq(lookup) + 0.5625 * (k - 7)
+    - signal 2 freq = freq(lookup) + 0.4376 * (k - 7)
+
+    where k = DF419 in MSM5/MSM7 or DF040 in 1020
+
+    :param float df399: rough phase range rate DF399
+    :param float df404: fine phase range rate DF404
+    :param float freq: band frequency in Hz (from *_SIG_MAP & GNSS_FREQUENCIES)
+    :param Optional[int] glo_sig: GLONASS signal 1 or 2
+    :param Optional[int] df419: df419: GLONASS k value (or DF040 from 1020)
+    :return: doppler shift in Hz
+    :rtype: float
+    """
+
+    if glo_sig is not None and df419 is not None:
+        freq += (df419 - 7) * (0.5625 if glo_sig == 1 else 0.4376)
+    return -(df399 + df404 * 0.0001) * freq / C

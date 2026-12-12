@@ -262,6 +262,11 @@ b'\xd3\x00\x13>\xd0\x00\x03\x8aX\xd9I<\x87/4\x10\x9d\x07\xd6\xafH Z\xd7\xf7'
 
  - `ecef2llh` - converts ECEF (X, Y, Z) coordinates to geodetic (lat, lon, ellipsoidal height) coordinates
  - `llh2ecef` - converts geodetic (lat, lon, ellipsoidal height) coordinates to ECEF (X, Y, Z) coordinates
+ 
+ The following can be used to populate RINEX observation records:
+ - `pseudorange` - calculates pseudorange in meters from raw MSM DF data fields
+ - `carrierphase` - calculates carrierphase in cycles from raw MSM DF data fields.
+ - `doppler` - calculates doppler shift in Hz from raw MSM DF data fields.
 
 See [Sphinx documentation](https://www.semuconsulting.com/pynmeagps/pynmeagps.html#module-pynmeagps.nmeahelpers) for details.
 
