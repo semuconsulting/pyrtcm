@@ -3,7 +3,8 @@ msm_rinex_observations.py
 
 An illustration of how to extract RINEX observation data from RTCM3 MSM messages.
 
-In this example, GPS MSM7 messages (1077) are extracted from a test file.
+In this example, GPS MSM7 messages (1077) are extracted from a test file
+produced by a u-blox ZED-X20P receiver operating in base station mode.
 
 Requires pyrtcm>=1.2.4
 
@@ -18,7 +19,8 @@ from pyrtcm import RTCMReader
 from pyrtcm.rtcmhelpers import carrierphase, doppler, pseudorange
 from pyrtcm.rtcmtables import GNSS_FREQUENCIES
 
-INFILE = "tests/pygpsdata-RTCM3.log"
+INFILE = "examples/pygpsdata-msm7-gps.ubx"
+
 _MSM = {
     "1077": "G",
     "1087": "R",
@@ -40,44 +42,55 @@ cells = {}
 
 with open(INFILE, "rb") as stream:
     rtr = RTCMReader(stream)
+
+    # print column headings
+    print(f"Observation data from {INFILE}")
+    print(
+        f"{'EPOCH s':<8} {'SV ':<3} {'SIG':>3}  {'Pseudorange m':>19} "
+        f"{'Carr Phase cycles':>19} {'Doppler Hz':>19} {'CNo dbHz':>9}\n{'-' * 87}"
+    )
+
     for _, parsed in rtr:
         if parsed.identity == "1077":  # GPS MSM7
-            # print(parsed)
+
+            # print epoch time of week (TOW, week number not available from MSM7)
+            print(int(parsed.DF004 / 1000))  # TOW in seconds
+
             # get rough ranges for each satellite from NSat group
             sats = {}
             for i in range(parsed.NSat):
-                prn = ga(parsed, "PRN", i)
-                sats[prn] = {
+                sv = "G" + ga(parsed, "PRN", i).lstrip("0")
+                sats[sv] = {
                     "df397": ga(parsed, "DF397", i),
                     "df398": ga(parsed, "DF398", i),
                     "df399": ga(parsed, "DF399", i),
                 }
+
             # get fine ranges for each satellite/signal from NCell group
             cells = {}
             for i in range(parsed.NCell):
-                prn = ga(parsed, "CELLPRN", i)
+                sv = "G" + ga(parsed, "CELLPRN", i).lstrip("0")
                 sig = ga(parsed, "CELLSIG", i)
                 # get satellite/signal frequency from lookup table
                 freq = GNSS_FREQUENCIES[(_MSM[parsed.identity], int(sig[0:1]))]
-                cells[(prn, sig)] = {
+                cells[(sv, sig)] = {
                     "rp": pseudorange(
-                        sats[prn]["df397"], sats[prn]["df398"], ga(parsed, "DF405", i)
+                        sats[sv]["df397"], sats[sv]["df398"], ga(parsed, "DF405", i)
                     ),
                     "cp": carrierphase(
-                        sats[prn]["df397"],
-                        sats[prn]["df398"],
+                        sats[sv]["df397"],
+                        sats[sv]["df398"],
                         ga(parsed, "DF406", i),
                         freq,
                     ),
-                    "do": doppler(sats[prn]["df399"], ga(parsed, "DF404", i), freq),
+                    "do": doppler(sats[sv]["df399"], ga(parsed, "DF404", i), freq),
                     "cn": ga(parsed, "DF408", i),
                 }
 
-# print output in columns similar to RINEX observation file format
-print(f"{'PRN':<3} {'SIG':<3}  {'Pseudorange m':>19} {'Carr Phase cycles':>19} "
-      f"{'Doppler Hz':>19} {'CNo dbHz':>9}\n{'-' * 78}")
-for (prn, sig), vals in cells.items():
-    print(
-        f"{prn.lstrip("0"):>3} {sig:>3}  {vals['rp']:19.12e} {vals['cp']:19.12e} "
-        f"{vals['do']:19.12e} {f'{vals['cn']:.2f}':>9}"
-    )
+            # print output in columns similar to RINEX observation file format
+            for (sv, sig), vals in cells.items():
+                print(
+                    f"{' ':>8} {sv.lstrip("0"):<3} {sig:<3}  {vals['rp']:19.12e} "
+                    f"{vals['cp']:19.12e} {vals['do']:19.12e} {f'{vals['cn']:.2f}':>9}"
+                )
+    print("END OF FILE")
