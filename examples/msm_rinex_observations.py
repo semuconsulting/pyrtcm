@@ -28,7 +28,7 @@ _MSM = {
     "1107": "S",
     "1117": "J",
     "1127": "C",
-    "1137": "G",
+    "1137": "I",
 }
 
 
@@ -53,13 +53,15 @@ with open(INFILE, "rb") as stream:
     for _, parsed in rtr:
         if parsed.identity == "1077":  # GPS MSM7
 
+            gc = _MSM[parsed.identity]  # e.g. "G" for GPS
+
             # print epoch time of week (TOW, week number not available from MSM7)
             print(int(parsed.DF004 / 1000))  # TOW in seconds
 
             # get rough ranges for each satellite from NSat group
             sats = {}
             for i in range(parsed.NSat):
-                sv = "G" + ga(parsed, "PRN", i).lstrip("0")
+                sv = gc + ga(parsed, "PRN", i).lstrip("0")
                 sats[sv] = {
                     "df397": ga(parsed, "DF397", i),
                     "df398": ga(parsed, "DF398", i),
@@ -69,10 +71,10 @@ with open(INFILE, "rb") as stream:
             # get fine ranges for each satellite/signal from NCell group
             cells = {}
             for i in range(parsed.NCell):
-                sv = "G" + ga(parsed, "CELLPRN", i).lstrip("0")
+                sv = gc + ga(parsed, "CELLPRN", i).lstrip("0")
                 sig = ga(parsed, "CELLSIG", i)
                 # get satellite/signal frequency from lookup table
-                freq = GNSS_FREQUENCIES[(_MSM[parsed.identity], int(sig[0:1]))]
+                freq = GNSS_FREQUENCIES[(gc, int(sig[0:1]))]
                 cells[(sv, sig)] = {
                     "rp": pseudorange(
                         sats[sv]["df397"], sats[sv]["df398"], ga(parsed, "DF405", i)
@@ -90,7 +92,7 @@ with open(INFILE, "rb") as stream:
             # print output in columns similar to RINEX observation file format
             for (sv, sig), vals in cells.items():
                 print(
-                    f"{' ':>8} {sv.lstrip("0"):<3} {sig:<3}  {vals['rp']:19.12e} "
+                    f"{' ':>8} {sv:<3} {sig:<3}  {vals['rp']:19.12e} "
                     f"{vals['cp']:19.12e} {vals['do']:19.12e} {f'{vals['cn']:.2f}':>9}"
                 )
     print("END OF FILE")
