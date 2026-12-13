@@ -22,7 +22,23 @@ GNSS_RINEX = {
     "I": "NAVIC",
 }
 """
-RINEX GNSS constellation codes
+RINEX GNSS constellation codes.
+"""
+
+GNSS_MSM = {
+    "107": "G",
+    "108": "R",
+    "109": "E",
+    "110": "S",
+    "111": "J",
+    "112": "C",
+    "113": "I",
+}
+"""
+RTCM MSM identity -> RINEX GNSS Code Lookup.
+
+- key is msg.identity[0:3] where msg = RTCM MSM
+- value is RINEX GNSS code
 """
 
 GNSS_FREQUENCIES = {
@@ -57,7 +73,6 @@ GNSS Signal Code -> Frequency Lookup.
 - key is (RINEX GNSS constellation code e.g. "G", second character of Signal ID e.g. "L1")
 - value is Frequency in Hz
 """
-
 
 #################################################
 # GPS

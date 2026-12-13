@@ -17,25 +17,19 @@ Created on 10 Dec 2026
 
 from pyrtcm import RTCMReader
 from pyrtcm.rtcmhelpers import carrierphase, doppler, pseudorange
-from pyrtcm.rtcmtables import GNSS_FREQUENCIES
+from pyrtcm.rtcmtables import GNSS_FREQUENCIES, GNSS_MSM
 
 INFILE = "examples/pygpsdata-msm7-gps.ubx"
-
-_MSM = {
-    "1077": "G",
-    "1087": "R",
-    "1097": "E",
-    "1107": "S",
-    "1117": "J",
-    "1127": "C",
-    "1137": "I",
-}
 
 
 def ga(msg, a, n):
     """Get attribute a for group index n"""
     return getattr(msg, f"{a}_{n+1:02d}")
 
+def fn(val, l, d):
+    """Format obs value"""
+    v = f"{val:.{d}f}"
+    return f"{v:>{l}}"
 
 sats = {}
 cells = {}
@@ -46,14 +40,14 @@ with open(INFILE, "rb") as stream:
     # print column headings
     print(f"Observation data from {INFILE}")
     print(
-        f"{'EPOCH s':<8} {'SV ':<3} {'SIG':>3}  {'Pseudorange m':>19} "
-        f"{'Carr Phase cycles':>19} {'Doppler Hz':>19} {'CNo dbHz':>9}\n{'-' * 87}"
+        f"{'EPOCH s':<8}{'SV ':<4}{'SIG':<4}{'C m':>16}"
+        f"{'L cycles':>16}{'D Hz':>16}{'S dbHz':>8}\n{'-' * 72}"
     )
 
     for _, parsed in rtr:
         if parsed.identity == "1077":  # GPS MSM7
 
-            gc = _MSM[parsed.identity]  # e.g. "G" for GPS
+            gc = GNSS_MSM[parsed.identity[0:3]]  # e.g. "G" for GPS
 
             # print epoch time of week (TOW, week number not available from MSM7)
             print(int(parsed.DF004 / 1000))  # TOW in seconds
@@ -92,7 +86,7 @@ with open(INFILE, "rb") as stream:
             # print output in columns similar to RINEX observation file format
             for (sv, sig), vals in cells.items():
                 print(
-                    f"{' ':>8} {sv:<3} {sig:<3}  {vals['rp']:19.12e} "
-                    f"{vals['cp']:19.12e} {vals['do']:19.12e} {f'{vals['cn']:.2f}':>9}"
+                    f"{' ':>8}{sv:<4}{sig:<4}{fn(vals['rp'],16,3)}"
+                    f"{fn(vals['cp'],16,3)}{fn(vals['do'],16,3)}{fn(vals['cn'],8,3)}"
                 )
     print("END OF FILE")
