@@ -95,6 +95,7 @@ P2_50 = 8.881784197001252e-16  # 2**-50
 P2_55 = 2.7755575615628914e-17  # 2**-55
 P2_59 = 1.734723475976807e-18  # 2**-59
 P2_66 = 1.3552527156068805e-20  # 2**-66
+C = 299792458  # speed of light
 
 # ***************************************************
 # THESE ARE THE RTCM PROTOCOL DATA TYPES
@@ -1003,32 +1004,3 @@ RTCM_MSGIDS = {
     # "4094": "Trimble Navigation Ltd.",
     # "4095": "Spectra Geospatial",
 }
-
-# map of MSM msg identity to GNSS name, epoch attribute name
-GNSSMAP = {
-    "107": ("GPS", "DF004"),
-    "108": ("GLONASS", "DF034"),
-    "109": ("GALILEO", "DF248"),
-    "110": ("SBAS", "DF004"),
-    "111": ("QZSS", "DF428"),
-    "112": ("BEIDOU", "DF427"),
-    "113": ("NAVIC", "DF546"),
-}
-"""Map of MSM message identity prefix to GNSS name & epoch attribute name"""
-
-# map of 4076_201 and 1264 spherical coefficients
-SSR_SPHER_COEFFS = {
-    "4076_201": {
-        0: ("IDF039", "Cosine Coefficients"),
-        1: ("IDF040", "Sine Coefficients"),
-    },
-    "1264": {0: ("DF476", "Cosine Coefficients"), 1: ("DF477", "Sine Coefficients")},
-}
-"""Map of 4076_201 and 1264 spherical coefficient data attributes"""
-
-# map of 4076_201 and 1264 special coefficients
-SSR_COEFF = {
-    "IDF038": ("IDF037", "IDF038"),  # message 4076_201
-    "DF475": ("DF474", "DF475"),  # message 1264
-}
-"""Map of 4076_201 and 1264 special coefficient attributes"""
