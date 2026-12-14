@@ -12,6 +12,73 @@ Information sourced from RTCM STANDARD 10403.3 © 2016 RTCM
 # GPS
 #################################################
 
+GNSS_RINEX = {
+    "G": "GPS",
+    "R": "GLONASS",
+    "E": "GALILEO",
+    "C": "BEIDOU",
+    "J": "QZSS",
+    "S": "SBAS",
+    "I": "NAVIC",
+}
+"""
+RINEX GNSS constellation codes.
+"""
+
+GNSS_MSM_MAP = {
+    "107": ("GPS", "G", "DF004"),
+    "108": ("GLONASS", "R", "DF034"),  # Tk rather than TOW
+    "109": ("GALILEO", "E", "DF248"),
+    "110": ("SBAS", "S", "DF004"),
+    "111": ("QZSS", "J", "DF428"),
+    "112": ("BEIDOU", "C", "DF427"),
+    "113": ("NAVIC", "I", "DF546"),
+}
+"""
+Map of MSM message identity prefix.
+
+- key is msg.identity[0:3] where msg = RTCM MSM
+- value is (GPS Name, RINEX GNSS code, TOW field name
+"""
+
+GNSS_FREQUENCIES = {
+    ("G", 1): 1575420000,
+    ("G", 2): 1227600000,
+    ("G", 5): 1176450000,
+    ("R", 1): 1602000000,  # + k*9/16 from DF419 or DF040 -7
+    ("R", 2): 1246000000,  #  + k*7/16 from DF419 or DF040 -7
+    ("R", 3): 1201000000,
+    ("E", 1): 1575420000,
+    ("E", 5): 1176450000,
+    ("E", 6): 1278750000,
+    ("E", 7): 1207140000,
+    ("E", 8): 1191795000,
+    ("C", 1): 1575420000,
+    ("C", 2): 1561098000,
+    ("C", 5): 1176450000,
+    ("C", 6): 1268520000,
+    ("C", 7): 1207140000,
+    ("J", 1): 1575420000,
+    ("J", 2): 1227600000,
+    ("J", 5): 1176450000,
+    ("J", 6): 1278750000,
+    ("S", 1): 1575420000,
+    ("S", 5): 1176450000,
+    ("I", 1): 1575420000,
+    ("I", 2): 1227600000,
+    ("I", 5): 1176450000,
+}
+"""
+GNSS Signal Code -> Frequency Lookup.
+
+- key is (RINEX GNSS constellation code e.g. "G", second character of Signal ID e.g. "L1")
+- value is Frequency in Hz
+"""
+
+#################################################
+# GPS
+#################################################
+
 GPS_PRN_MAP = {i: f"{i:03d}" for i in range(1, 64)}
 GPS_SIG_MAP = {
     2: ("L1", "1C"),
@@ -35,7 +102,7 @@ GPS_SIG_MAP = {
 # GLONASS
 #################################################
 
-GLONASS_PRN_MAP = {i: f"{i:03d}" for i in range(1, 25)}
+GLONASS_PRN_MAP = {i: f"{i:03d}" for i in range(1, 30)}
 GLONASS_SIG_MAP = {
     2: ("G1", "1C"),
     3: ("G1", "1P"),
@@ -138,8 +205,7 @@ IRNSS_SIG_MAP = {
     22: ("L5", "5A"),
 }
 
-# {identity[0:3]: (prnmap, sigmap)}
-PRNSIGMAP = {
+_PRNSIGMAP = {
     "107": (GPS_PRN_MAP, GPS_SIG_MAP),
     "108": (GLONASS_PRN_MAP, GLONASS_SIG_MAP),
     "109": (GALILEO_PRN_MAP, GALILEO_SIG_MAP),
@@ -148,3 +214,21 @@ PRNSIGMAP = {
     "112": (BEIDOU_PRN_MAP, BEIDOU_SIG_MAP),
     "113": (IRNSS_PRN_MAP, IRNSS_SIG_MAP),
 }
+"""Map of MSM identity to PRN and SIG dicts"""
+
+# map of 4076_201 and 1264 spherical coefficients
+_SSR_SPHER_COEFFS = {
+    "4076_201": {
+        0: ("IDF039", "Cosine Coefficients"),
+        1: ("IDF040", "Sine Coefficients"),
+    },
+    "1264": {0: ("DF476", "Cosine Coefficients"), 1: ("DF477", "Sine Coefficients")},
+}
+"""Map of 4076_201 and 1264 spherical coefficient data attributes"""
+
+# map of 4076_201 and 1264 special coefficients
+_SSR_COEFF = {
+    "IDF038": ("IDF037", "IDF038"),  # message 4076_201
+    "DF475": ("DF474", "DF475"),  # message 1264
+}
+"""Map of 4076_201 and 1264 special coefficient attributes"""

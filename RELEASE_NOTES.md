@@ -1,5 +1,10 @@
 # pyrtcm Release Notes
 
+### RELEASE 1.2.4
+
+1. Extend GLONASS PRN mapping - fixes error where PRN > 25 would print as "N/A"
+1. Add helper methods `pseudorange`, `carrierphase` and `doppler` to derive these values from the corresponding raw MSM DF data fields. These can be used to populate RINEX observation records. See docstrings and Sphinx API documentation for details. An illustrative script `rtcm_rinex_obs.py` can be found in the `examples` folder.
+
 ### RELEASE 1.2.3
 
 1. Performance enhancements - approx 70% increase in transaction throughput without major refactoring.
@@ -132,7 +137,7 @@ ENHANCEMENTS:
 
 CHANGES:
 
-1. PRN SIG mapping streamlined - `id2prnsigmap()` helper method replaced by dictionary `PRNSIGMAP`.
+1. PRN SIG mapping streamlined - `id2_PRNSIGMAP()` helper method replaced by dictionary `_PRNSIGMAP`.
 
 ### RELEASE 1.0.15
 

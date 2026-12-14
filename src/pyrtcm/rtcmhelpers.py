@@ -9,9 +9,11 @@ Created on 14 Feb 2022
 :license: BSD 3-Clause
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
+from typing import Optional
 
-from pyrtcm.rtcmtypes_core import GNSSMAP, RTCM_DATA_FIELDS, SSR_SPHER_COEFFS
+from pyrtcm.rtcmtables import _SSR_SPHER_COEFFS, GNSS_MSM_MAP
+from pyrtcm.rtcmtypes_core import RTCM_DATA_FIELDS, C
 
 _ESC = tuple(f"\\x{b:02x}" for b in range(256))  # map of escaped chars
 
@@ -150,7 +152,7 @@ def get_bit(data: bytes, num: int) -> int:
     return (data[base] >> shift) & 0x1
 
 
-def tow2utc(tow: int) -> datetime.time:
+def tow2utc(tow: int) -> time:
     """
     Convert GPS Time Of Week to UTC time
     (UTC = GPS - 18 seconds; correct as from 1/1/2017).
@@ -201,24 +203,24 @@ def escapeall(val: bytes) -> str:
     return "b'" + "".join(map(_ESC.__getitem__, val)) + "'"
 
 
-def parse_msm(msg: object) -> tuple:
+def parse_msm(msg: "RTCMMessage") -> Optional[tuple]:
     """
     Parse individual MSM message into iterable data arrays.
 
     :param RTCMMessage msg: RTCM MSM Message
     :return: tuple of (metadata, sat data array, cell data array)
-    :rtype: tuple
+    :rtype: Optional[tuple]
     """
 
     if not msg.ismsm:
         return None
 
     meta = {}
-    gmap = GNSSMAP[msg.identity[0:3]]
+    gmap = GNSS_MSM_MAP[msg.identity[0:3]]
     meta["identity"] = msg.identity
     meta["gnss"] = gmap[0]
     meta["station"] = msg.DF003
-    meta["epoch"] = getattr(msg, gmap[1])
+    meta["epoch"] = getattr(msg, gmap[2])
     meta["sats"] = msg.NSat
     meta["cells"] = msg.NCell
     msmsats = []
@@ -252,7 +254,7 @@ def parse_msm(msg: object) -> tuple:
     return (meta, msmsats, msmcells)
 
 
-def parse_4076_201(msg: object):
+def parse_4076_201(msg: "RTCMMessage"):
     """
     Parse individual 4076_201 message into iterable data arrays.
 
@@ -270,7 +272,7 @@ def parse_4076_201(msg: object):
         hmc[lyr] = {}
         hmc[lyr]["Layer Height"] = getattr(msg, f"IDF036_{lyr+1:02d}")
         # for each coefficient (cosine & sine)
-        for field, coeff in SSR_SPHER_COEFFS[msg.identity].values():
+        for field, coeff in _SSR_SPHER_COEFFS[msg.identity].values():
             hmc[lyr][coeff] = []
             i = 0
             eof = False
@@ -285,3 +287,86 @@ def parse_4076_201(msg: object):
                     eof = True
 
     return hmc
+
+
+def glo_freq(
+    freq: float,
+    sig: int,
+    k: int,
+) -> float:
+    """
+    Calculate GLONASS frequency channel adjustment.
+
+    :param float freq: band frequency in Hz (from *_SIG_MAP & GNSS_FREQUENCIES)
+    :param int sig: signal (1 or 2)
+    :param int k: frequency channel (from MSM5/MSM7 or DF040 from 1020 - \
+        raw +ve value, not adjusted by -7)
+    :return: adjusted frequency in Hz
+    :rtype: float
+    :raises: ValueError
+    """
+
+    if not isinstance(sig, int):
+        raise ValueError(f"sig must be int, got {sig}")
+    return freq + (k - 7) * (562500 if sig == 1 else 437500)  # 9/16, 7/16
+
+
+def pseudorange(df397: float, df398: float, df4005: float) -> float:
+    """
+    Calculate pseudorange in meters from raw DF values from
+    MSM4, MSM5, MSM6, MSM7.
+
+    :param float df397: rough range DF397
+    :param float df398: mid range mod 1ms DF398
+    :param float df4005: fine range DF400 (MSM4/5) / DF405 (MSM6/7)
+    :return: pseudorange in meters
+    :rtype: float
+    """
+
+    return (df397 + df398 + df4005) * C / 1000
+
+
+def carrierphase(
+    df397: float,
+    df398: float,
+    df4016: float,
+    freq: float,
+) -> float:
+    """
+    Calculate carrier phase in cycles from raw DF values from
+    MSM4, MSM5, MSM6, MSM7.
+
+    Frequency can be derived from GNSS constellation and the GNSS_FREQUENCIES
+    lookup table. NB: For GLONASS, frequency must be adjusted via glo_freq.
+
+    :param float df397: rough range DF397
+    :param float df398: mid range mod 1ms DF398
+    :param float df4016: phase range DF401 (MSM4/5) / DF406 (MSM6/7)
+    :param float freq: band frequency in Hz (from *_SIG_MAP & GNSS_FREQUENCIES)
+    :return: carrier phase in cycles
+    :rtype: float
+    """
+
+    return (df397 + df398 + df4016) * freq / 1000
+
+
+def doppler(
+    df399: float,
+    df404: float,
+    freq: float,
+) -> float:
+    """
+    Calculate Doppler shift in Hz from raw DF values from
+    MSM5 and MSM7 only.
+
+    Frequency can be derived from GNSS constellation and the GNSS_FREQUENCIES
+    lookup table. NB: For GLONASS, frequency must be adjusted via glo_freq.
+
+    :param float df399: rough phase range rate DF399
+    :param float df404: fine phase range rate DF404
+    :param float freq: band frequency in Hz (from *_SIG_MAP & GNSS_FREQUENCIES)
+    :return: doppler shift in Hz
+    :rtype: float
+    """
+
+    return -(df399 + df404) * freq / C

@@ -19,7 +19,7 @@ from typing import Any
 
 from pyrtcm.exceptions import RTCMMessageError, RTCMStreamError, RTCMTypeError
 from pyrtcm.rtcmhelpers import crc2bytes, escapeall, len2bytes
-from pyrtcm.rtcmtables import PRNSIGMAP
+from pyrtcm.rtcmtables import _PRNSIGMAP, _SSR_COEFF
 from pyrtcm.rtcmtypes_core import (
     ALT,
     CELPRN,
@@ -38,7 +38,6 @@ from pyrtcm.rtcmtypes_core import (
     RTCM_DATA_FIELDS,
     RTCM_HDR,
     RTCM_MSGIDS,
-    SSR_COEFF,
     STR,
 )
 from pyrtcm.rtcmtypes_get import RTCM_PAYLOADS_GET
@@ -253,8 +252,8 @@ class RTCMMessage:
                 self._getsatcellmaps()
 
         # set lengths of harmonic coefficient attributes for SSR messages
-        if anam in SSR_COEFF:
-            base1, base2 = SSR_COEFF[anam]
+        if anam in _SSR_COEFF:
+            base1, base2 = _SSR_COEFF[anam]
             i = self._index[0]
             N = getattr(self, f"{base1}_{i:02d}") + 1
             M = getattr(self, f"{base2}_{i:02d}") + 1
@@ -271,7 +270,7 @@ class RTCMMessage:
         """
 
         d = self.__dict__
-        prnmap, sigmap = PRNSIGMAP[str(self.identity)[0:3]]
+        prnmap, sigmap = _PRNSIGMAP[str(self.identity)[0:3]]
         sigcode = 0 if self._labelmsm == 2 else 1
 
         d["_satmap"] = {}

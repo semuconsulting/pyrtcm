@@ -28,6 +28,10 @@ from pyrtcm.rtcmhelpers import (
     escapeall,
     parse_msm,
     parse_4076_201,
+    pseudorange,
+    carrierphase,
+    doppler,
+    glo_freq
 )
 
 
@@ -600,6 +604,34 @@ class StaticTest(unittest.TestCase):
         )
         self.assertEqual(parse_4076_201(msg1005), None)
 
+    def testpseudorange(self):
+        df397 = 80
+        df398 = 0.5498046875
+        df405 = -0.0004838351160287857
+        self.assertAlmostEqual(pseudorange(df397,df398,df405), 24148078.888566844, 6)
+
+    def testcarrierphase(self):
+        df397 = 80
+        df398 = 0.5498046875
+        df406 = -0.0004843934439122677
+        freq = 1575420000
+        self.assertAlmostEqual(carrierphase(df397,df398,df406,freq), 126899010.17766184, 6)
+        freq = glo_freq(1602000000,1,0)
+        self.assertAlmostEqual(carrierphase(df397,df398,df406,freq), 128722848.16242002, 6)
+        freq = glo_freq(1264000000,2,2)
+        self.assertAlmostEqual(carrierphase(df397,df398,df406,freq), 101638139.21354364, 6)
+        with self.assertRaisesRegex(ValueError, "sig must be int, got 2C"):
+            glo_freq(1264000000,"2C",2)                   
+
+    def testdoppler(self):
+        df399 = -52
+        df404 = -0.4107
+        freq = 1575420000
+        self.assertAlmostEqual(doppler(df399,df404,freq), 275.4200874326198, 8)
+        freq = glo_freq(1602000000,1,0)
+        self.assertAlmostEqual(doppler(df399,df404,freq), 279.3785234875722, 8)
+        freq = glo_freq(1264000000,2,2)
+        self.assertAlmostEqual(doppler(df399,df404,freq), 220.5941965149437, 8)
 
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']
